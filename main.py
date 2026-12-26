@@ -94,13 +94,13 @@ def solve_input_block(block, R, mods, patterns):
         return [0] * len(patterns)
     nxt, fail, out = _build_ac(uniq)
     L = len(block)
-    counts = [0] * len(uniq)
-    wrap = [0] * len(uniq)
+    starts = [[] for _ in uniq]  # per pattern: start positions s in [0, L)
+    # (total computed per start below; correct also for plen > L)
     # Scan block + its first maxlen-1 bytes (cyclic). Every start in
     # [0, L) is examined exactly once; a match ending at e (exclusive)
     # has start e - plen. Matches with end > L start in the last block
     # and run past the text end: they belong to the wrap correction.
-    ext = block + block[:maxlen - 1] if maxlen > 1 else block
+    ext = block + (block * (((maxlen - 1) // L) + 1))[:maxlen - 1] if maxlen > 1 else block
     state = 0
     for i, b in enumerate(ext):
         c = b - 97
@@ -114,10 +114,9 @@ def solve_input_block(block, R, mods, patterns):
             end = i + 1
             for pid in o:
                 if end - _PLEN[pid] < L:  # start inside [0, L)
-                    counts[pid] += 1
-                    if end > L:
-                        wrap[pid] += 1
-    total = [c * R - w for c, w in zip(counts, wrap)]
+                    starts[pid].append(end - _PLEN[pid])
+    total = [sum(max(0, (L * R - _PLEN[pid] - st) // L + 1) for st in starts[pid])
+             for pid in range(len(uniq))]
     if not mods:
         return [total[index_of[p]] for p in patterns]
     text_len = L * R
