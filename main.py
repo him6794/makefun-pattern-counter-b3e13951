@@ -68,13 +68,14 @@ def _count_scan(go, out, data, counts, start_filter=None):
     matches whose start index (in data coordinates) satisfies
     start_filter(start) if given. Return nothing."""
     state = 0
+    _go = go; _out = out; _pl = _PLEN
     for i, b in enumerate(data):
-        state = go[state][b - 97]
-        o = out[state]
+        state = _go[state][b - 97]
+        o = _out[state]
         if o:
             end = i + 1  # exclusive end index in data coordinates
             for pid in o:
-                if start_filter is None or start_filter(end - _PLEN[pid]):
+                if start_filter is None or start_filter(end - _pl[pid]):
                     counts[pid] += 1
 
 _PLEN = []  # pattern lengths, set per input in solve_input
