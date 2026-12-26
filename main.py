@@ -45,6 +45,21 @@ def _build_ac(patterns):
             q.append(ns)
     return nxt, fail, out
 
+_GO = {}
+def _trans(nxt, fail, state, c):
+    key = (state, c)
+    ns = _GO.get(key)
+    if ns is not None:
+        return ns
+    cur = state
+    ns = nxt[cur].get(c)
+    while ns is None and cur:
+        cur = fail[cur]
+        ns = nxt[cur].get(c)
+    ns = ns if ns is not None else 0
+    _GO[key] = ns
+    return ns
+
 def _count_scan(go, out, data, counts, start_filter=None):
     """Scan data (bytes, values a-z). Add occurrences to counts[pid] for
     matches whose start index (in data coordinates) satisfies
@@ -93,6 +108,7 @@ def solve_input_block(block, R, mods, patterns):
     if not uniq or R <= 0:
         return [0] * len(patterns)
     nxt, fail, out = _build_ac(uniq)
+    _GO.clear()
     L = len(block)
     total = [0] * len(uniq)  # per pattern: summed valid-block counts
     # Scan block + its first maxlen-1 bytes (cyclic). Every start in
@@ -103,11 +119,7 @@ def solve_input_block(block, R, mods, patterns):
     state = 0
     for i, b in enumerate(ext):
         c = b - 97
-        ns = nxt[state].get(c)
-        while ns is None and state:
-            state = fail[state]
-            ns = nxt[state].get(c)
-        state = ns if ns is not None else 0
+        state = _trans(nxt, fail, state, c)
         o = out[state]
         if o:
             end = i + 1
@@ -156,11 +168,7 @@ def solve_input_block(block, R, mods, patterns):
             state = 0
             for i, b in enumerate(data):
                 c = b - 97
-                ns = nxt[state].get(c)
-                while ns is None and state:
-                    state = fail[state]
-                    ns = nxt[state].get(c)
-                state = ns if ns is not None else 0
+                state = _trans(nxt, fail, state, c)
                 o = out[state]
                 if o:
                     end = i + 1
@@ -216,11 +224,7 @@ def solve_input_block(block, R, mods, patterns):
             state = 0
             for i, b in enumerate(data):
                 c = b - 97
-                ns = nxt[state].get(c)
-                while ns is None and state:
-                    state = fail[state]
-                    ns = nxt[state].get(c)
-                state = ns if ns is not None else 0
+                state = _trans(nxt, fail, state, c)
                 o = out[state]
                 if o:
                     end = i + 1
