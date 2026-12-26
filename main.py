@@ -136,10 +136,13 @@ def solve_input_block(block, R, mods, patterns):
             for pid in o:
                 s = end - _PLEN[pid]
                 if s < L:  # start inside [0, L)
-                    # valid blocks for start s: b*L + s + plen <= R*L
-                    v = (L * R - _PLEN[pid] - s) // L + 1
-                    if v > 0:
-                        total[pid] += v
+                    if end <= L:
+                        total[pid] += R
+                    else:
+                        # valid blocks for start s: b*L + s + plen <= R*L
+                        v = (L * R - _PLEN[pid] - s) // L + 1
+                        if v > 0:
+                            total[pid] += v
     if not mods:
         return [total[index_of[p]] for p in patterns]
     text_len = L * R
