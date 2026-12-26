@@ -94,8 +94,7 @@ def solve_input_block(block, R, mods, patterns):
         return [0] * len(patterns)
     nxt, fail, out = _build_ac(uniq)
     L = len(block)
-    starts = [[] for _ in uniq]  # per pattern: start positions s in [0, L)
-    # (total computed per start below; correct also for plen > L)
+    total = [0] * len(uniq)  # per pattern: summed valid-block counts
     # Scan block + its first maxlen-1 bytes (cyclic). Every start in
     # [0, L) is examined exactly once; a match ending at e (exclusive)
     # has start e - plen. Matches with end > L start in the last block
@@ -113,10 +112,12 @@ def solve_input_block(block, R, mods, patterns):
         if o:
             end = i + 1
             for pid in o:
-                if end - _PLEN[pid] < L:  # start inside [0, L)
-                    starts[pid].append(end - _PLEN[pid])
-    total = [sum(max(0, (L * R - _PLEN[pid] - st) // L + 1) for st in starts[pid])
-             for pid in range(len(uniq))]
+                s = end - _PLEN[pid]
+                if s < L:  # start inside [0, L)
+                    # valid blocks for start s: b*L + s + plen <= R*L
+                    v = (L * R - _PLEN[pid] - s) // L + 1
+                    if v > 0:
+                        total[pid] += v
     if not mods:
         return [total[index_of[p]] for p in patterns]
     text_len = L * R
