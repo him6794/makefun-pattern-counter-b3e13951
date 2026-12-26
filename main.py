@@ -45,10 +45,13 @@ def _build_ac(patterns):
             q.append(ns)
     return nxt, fail, out
 
-_GO = {}
+_GO = []
 def _trans(nxt, fail, state, c):
-    key = (state, c)
-    ns = _GO.get(key)
+    row = _GO[state]
+    if row is None:
+        row = [None] * 26
+        _GO[state] = row
+    ns = row[c]
     if ns is not None:
         return ns
     cur = state
@@ -57,7 +60,7 @@ def _trans(nxt, fail, state, c):
         cur = fail[cur]
         ns = nxt[cur].get(c)
     ns = ns if ns is not None else 0
-    _GO[key] = ns
+    row[c] = ns
     return ns
 
 def _count_scan(go, out, data, counts, start_filter=None):
@@ -109,6 +112,7 @@ def solve_input_block(block, R, mods, patterns):
         return [0] * len(patterns)
     nxt, fail, out = _build_ac(uniq)
     _GO.clear()
+    _GO.extend([None] * len(nxt))
     L = len(block)
     total = [0] * len(uniq)  # per pattern: summed valid-block counts
     # Scan block + its first maxlen-1 bytes (cyclic). Every start in
