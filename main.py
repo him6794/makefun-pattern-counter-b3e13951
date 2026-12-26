@@ -29,21 +29,29 @@ def _build_ac(patterns):
             state = ns
         out[state].append(pid)
     fail = [0] * len(nxt)
+    go = [[0] * 26 for _ in range(len(nxt))]
     q = deque()
-    for c, ns in nxt[0].items():
-        fail[ns] = 0
-        q.append(ns)
+    for c in range(26):
+        ns = nxt[0].get(c)
+        if ns is None:
+            go[0][c] = 0
+        else:
+            fail[ns] = 0
+            go[0][c] = ns
+            q.append(ns)
     while q:
         state = q.popleft()
-        for c, ns in nxt[state].items():
-            f = fail[state]
-            while f and c not in nxt[f]:
-                f = fail[f]
-            fail[ns] = nxt[f].get(c, 0)
-            if out[fail[ns]]:
-                out[ns] = out[ns] + out[fail[ns]]
-            q.append(ns)
-    return nxt, fail, out
+        for c in range(26):
+            ns = nxt[state].get(c)
+            if ns is None:
+                go[state][c] = go[fail[state]][c]
+            else:
+                fail[ns] = go[fail[state]][c]
+                go[state][c] = ns
+                if out[fail[ns]]:
+                    out[ns] = out[ns] + out[fail[ns]]
+                q.append(ns)
+    return go, fail, out
 
 _GO = []
 def _trans(nxt, fail, state, c):
@@ -94,7 +102,7 @@ def solve_input(L, R, mods, patterns):
     maxlen = max(_PLEN) if _PLEN else 0
     if not uniq or R <= 0:
         return [0] * len(patterns)
-    nxt, fail, out = _build_ac(uniq)
+    go, fail, out = _build_ac(uniq)
     # --- unmodified text: cyclic scan of the block -----------------------
     # Need block bytes; solve_input receives block via closure arg below.
     raise RuntimeError("use solve_input_block")
@@ -111,9 +119,7 @@ def solve_input_block(block, R, mods, patterns):
     maxlen = max(_PLEN) if _PLEN else 0
     if not uniq or R <= 0:
         return [0] * len(patterns)
-    nxt, fail, out = _build_ac(uniq)
-    _GO.clear()
-    _GO.extend([None] * len(nxt))
+    go, fail, out = _build_ac(uniq)
     L = len(block)
     total = [0] * len(uniq)  # per pattern: summed valid-block counts
     # Scan block + its first maxlen-1 bytes (cyclic). Every start in
@@ -123,8 +129,7 @@ def solve_input_block(block, R, mods, patterns):
     ext = block + (block * (((maxlen - 1) // L) + 1))[:maxlen - 1] if maxlen > 1 else block
     state = 0
     for i, b in enumerate(ext):
-        c = b - 97
-        state = _trans(nxt, fail, state, c)
+        state = go[state][b - 97]
         o = out[state]
         if o:
             end = i + 1
@@ -172,8 +177,7 @@ def solve_input_block(block, R, mods, patterns):
         for data, acc in ((old, old_c), (new, new_c)):
             state = 0
             for i, b in enumerate(data):
-                c = b - 97
-                state = _trans(nxt, fail, state, c)
+                state = go[state][b - 97]
                 o = out[state]
                 if o:
                     end = i + 1
