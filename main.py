@@ -177,15 +177,16 @@ def solve_input_block(block, R, mods, patterns):
         lo = last_pos - win_start  # max allowed start (relative)
         old_c = [0] * len(uniq)
         new_c = [0] * len(uniq)
+        _pl = _PLEN; _go = go; _out = out
         for data, acc in ((old, old_c), (new, new_c)):
             state = 0
             for i, b in enumerate(data):
-                state = go[state][b - 97]
-                o = out[state]
+                state = _go[state][b - 97]
+                o = _out[state]
                 if o:
                     end = i + 1
                     for pid in o:
-                        if end - _PLEN[pid] <= lo:
+                        if end - _pl[pid] <= lo:
                             acc[pid] += 1
         for pid in range(len(uniq)):
             total[pid] += new_c[pid] - old_c[pid]
